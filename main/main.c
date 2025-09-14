@@ -1,21 +1,16 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
-#include "nvs.h"
-#include "esp_log.h"
 #include "esp_err.h"
-#include "esp_check.h"
-#include "esp_memory_utils.h"
-#include "lvgl.h"
 #include "bsp/esp-bsp.h"
 #include "bsp/display.h"
-#include "lv_demos.h"
-
+#include "esp_lvgl_port.h"
+#include "thermostat.h"
 
 #define LVGL_PORT_INIT_CONFIG() \
     {                               \
         .task_priority = 4,       \
-        .task_stack = 6144,       \
+        .task_stack = 8192,       \
         .task_affinity = -1,      \
         .task_max_sleep_ms = 500, \
         .timer_period_ms = 5,     \
@@ -25,19 +20,25 @@ static lv_disp_t *display_lcd_init();
 
 void app_main(void)
 {
-    // bsp_display_start();
+    // Initialize NVS
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        ret = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(ret);
 
+    // Initialize LVGL with larger stack
     lvgl_port_cfg_t lvgl_port_cfg = LVGL_PORT_INIT_CONFIG();
     ESP_ERROR_CHECK(lvgl_port_init(&lvgl_port_cfg));
 
-    lv_disp_t *disp = display_lcd_init();
-
+    display_lcd_init();
 
     bsp_display_lock(0);
 
-    // lv_demo_music();
-    lv_demo_benchmark();
-    // lv_demo_widgets();
+    // Initialize and start thermostat
+    thermostat_init();
+    thermostat_start();
 
     bsp_display_unlock();
 }
@@ -55,7 +56,7 @@ static lv_disp_t *display_lcd_init()
 #if CONFIG_BSP_DISPLAY_LVGL_AVOID_TEAR
     buffer_size = BSP_LCD_H_RES * BSP_LCD_V_RES;
 #else
-    buffer_size = BSP_LCD_H_RES * LVGL_BUFFER_HEIGHT;
+    buffer_size = BSP_LCD_H_RES * 100; // Use fixed buffer height
 #endif /* CONFIG_BSP_DISPLAY_LVGL_AVOID_TEAR */
 
     const lvgl_port_display_cfg_t disp_cfg = {

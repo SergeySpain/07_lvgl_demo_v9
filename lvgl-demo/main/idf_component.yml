@@ -1,0 +1,14 @@
+## IDF Component Manager Manifest File
+dependencies:
+  espressif/esp_lvgl_port: "^0.2.0"
+  lvgl/lvgl: "^9.0.0"
+  espressif/esp_lcd: "*"
+  espressif/esp_lcd_touch: "*"
+  espressif/esp_lcd_touch_gt911: "*"
+  espressif/esp_lcd_st7701: "*"
+  espressif/esp_io_expander: "*"
+  espressif/esp_io_expander_tca9554: "*"
+  espressif/esp_lcd_panel_io_additions: "*"
+  waveshare/esp32_s3_touch_lcd_4: "*"
+
+
